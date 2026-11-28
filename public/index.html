@@ -30,7 +30,7 @@ button{cursor:pointer;border:0;padding:14px;font-weight:800}
 .secondary{background:#292225;color:white;border:1px solid #55363b}
 .note{background:#291317;border:1px solid #59282e;color:#dfc3c5;padding:12px;border-radius:11px;font-size:12px;margin-top:14px}
 label{display:block;font-size:11px;font-weight:800;margin:14px 0 7px;color:#ddd}
-input{width:100%;padding:14px;background:#0c0c0e;color:white;border:1px solid #50343a;letter-spacing:3px;text-transform:uppercase}
+input{width:100%;padding:14px;background:#0c0c0e;color:white;border:1px solid #50343a;letter-spacing:1px}
 .hidden{display:none!important}
 .room{margin-top:18px}
 .roomtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
@@ -44,6 +44,18 @@ input{width:100%;padding:14px;background:#0c0c0e;color:white;border:1px solid #5
 .stage video{display:none;width:100%;max-height:70vh}
 .placeholder{text-align:center;color:#8b8183;padding:35px}
 .placeholder strong{display:block;color:#ddd;margin:8px}
+.participants{margin-top:17px;background:#100f11;border:1px solid #38272a;border-radius:15px;padding:17px}
+.participants-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.participants-title{font-weight:900;font-size:13px;letter-spacing:1px}
+.count{background:#3a171c;color:#ff777d;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:900}
+.participant-list{display:grid;gap:8px}
+.participant{display:flex;align-items:center;gap:10px;padding:10px;background:#1b181a;border:1px solid #302629;border-radius:10px}
+.avatar{width:32px;height:32px;border-radius:50%;background:#462027;display:grid;place-items:center;font-weight:900;color:#ff858b;flex-shrink:0}
+.participant-info{flex:1;min-width:0}
+.participant-name{font-weight:800;overflow-wrap:anywhere}
+.participant-role{font-size:10px;color:#aaa1a3}
+.admin{font-size:10px;font-weight:900;color:#ff777d;border:1px solid #713039;padding:4px 7px;border-radius:6px}
+.empty{font-size:12px;color:#8b8183;padding:8px 0}
 .foot{text-align:center;color:#756a6c;font-size:11px;margin-top:28px}
 @media(max-width:680px){
 .cards{grid-template-columns:1fr}
@@ -82,14 +94,19 @@ input{width:100%;padding:14px;background:#0c0c0e;color:white;border:1px solid #5
 <span id="setupStatusText"></span>
 </div>
 
-<div class="note">Toque no botão e, se o navegador oferecer a opção, escolha “Compartilhar tela” e autorize. A transmissão pelo navegador depende do suporte do aparelho e exige HTTPS. Se a opção não aparecer, esse navegador pode não ser compatível.</div>
+<div class="note">O transmissor aparecerá na lista como ADMIN. Escolha “Compartilhar tela” quando o navegador solicitar.</div>
 </article>
 
 <article class="card">
 <h2>Assistir transmissão</h2>
-<p class="desc">Digite o código recebido para entrar na sala.</p>
+<p class="desc">Digite seu nome e o código recebido para entrar na sala.</p>
+
+<label>SEU NOME</label>
+<input id="viewerName" maxlength="20" placeholder="Digite seu nome" autocomplete="name">
+
 <label>CÓDIGO DA SALA</label>
-<input id="roomInput" maxlength="8" placeholder="EX.: CAX123">
+<input id="roomInput" maxlength="8" placeholder="EX.: CAX123" style="text-transform:uppercase">
+
 <button class="primary" id="join">Entrar na sala</button>
 </article>
 </section>
@@ -105,16 +122,28 @@ input{width:100%;padding:14px;background:#0c0c0e;color:white;border:1px solid #5
 <button class="secondary" id="leave">Sair</button>
 </div>
 </div>
+
 <div class="status">
 <span class="dot" id="dot"></span>
 <span id="statusText">Conectando...</span>
 </div>
+
 <div class="stage">
 <div class="placeholder" id="placeholder">
 <strong>A transmissão aparecerá aqui</strong>
 Aguardando sinal de vídeo
 </div>
 <video id="video" autoplay playsinline controls></video>
+</div>
+
+<div class="participants">
+<div class="participants-head">
+<div class="participants-title">PARTICIPANTES</div>
+<div class="count" id="participantCount">0</div>
+</div>
+<div class="participant-list" id="participantList">
+<div class="empty">Carregando participantes...</div>
+</div>
 </div>
 </section>
 
@@ -124,6 +153,7 @@ Aguardando sinal de vídeo
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const $=id=>document.getElementById(id);
+
 let socket=null,role=null,room=null,stream=null,peer=null,hostId=null;
 const peers=new Map(),waiting=new Set();
 const rtc={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
@@ -147,19 +177,73 @@ function code(){
  return Array.from({length:6},()=>x[Math.random()*x.length|0]).join('');
 }
 
+function renderParticipants(list){
+ const container=$('participantList');
+ container.replaceChildren();
+
+ $('participantCount').textContent=list.length;
+
+ if(!list.length){
+  const empty=document.createElement('div');
+  empty.className='empty';
+  empty.textContent='Ninguém na sala ainda.';
+  container.appendChild(empty);
+  return;
+ }
+
+ list.forEach(p=>{
+  const item=document.createElement('div');
+  item.className='participant';
+
+  const avatar=document.createElement('div');
+  avatar.className='avatar';
+  avatar.textContent=(p.name||'?').charAt(0).toUpperCase();
+
+  const info=document.createElement('div');
+  info.className='participant-info';
+
+  const name=document.createElement('div');
+  name.className='participant-name';
+  name.textContent=p.name;
+
+  const description=document.createElement('div');
+  description.className='participant-role';
+  description.textContent=p.role==='host'?'Transmissor':'Espectador';
+
+  info.append(name,description);
+  item.append(avatar,info);
+
+  if(p.role==='host'){
+   const badge=document.createElement('span');
+   badge.className='admin';
+   badge.textContent='ADMIN';
+   item.appendChild(badge);
+  }
+
+  container.appendChild(item);
+ });
+}
+
 function send(to,payload){
  if(socket&&to)socket.emit('signal',{to,payload});
 }
 
 async function hostPeer(id){
  if(!stream||peers.has(id))return;
+
  let pc=new RTCPeerConnection(rtc);
  peers.set(id,pc);
+
  stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+
  pc.onicecandidate=e=>e.candidate&&send(id,{candidate:e.candidate});
+
  pc.onconnectionstatechange=()=>{
-  if(pc.connectionState==='connected')status('Transmitindo • espectador conectado',true);
+  if(pc.connectionState==='connected'){
+   status('Transmitindo • espectador conectado',true);
+  }
  };
+
  let offer=await pc.createOffer();
  await pc.setLocalDescription(offer);
  send(id,{offer:pc.localDescription});
@@ -167,7 +251,9 @@ async function hostPeer(id){
 
 function viewerPeer(){
  peer=new RTCPeerConnection(rtc);
+
  peer.onicecandidate=e=>e.candidate&&send(hostId,{candidate:e.candidate});
+
  peer.ontrack=e=>{
   $('video').srcObject=e.streams[0];
   $('video').style.display='block';
@@ -207,32 +293,46 @@ async function requestCapture(){
   const msg=e.name==='NotAllowedError'
    ?'Você cancelou ou não autorizou o compartilhamento.'
    :'Não foi possível iniciar a captura neste navegador.';
+
   status(msg);
   return false;
  }
 }
 
-function connect(c,r){
+function connect(c,r,n){
  room=c;
  role=r;
  socket=io();
 
  socket.on('connect',()=>{
-  socket.emit('join-room',{room,role});
+  socket.emit('join-room',{
+   room,
+   role,
+   name:n
+  });
  });
 
  socket.on('joined',async d=>{
   panel(c);
+  renderParticipants(d.participants||[]);
+
   if(r==='host'){
    status('Sala criada. Preparando transmissão...',!!stream);
+
    if(stream){
     status('Sua tela está sendo compartilhada.',true);
+
     for(let id of waiting)await hostPeer(id);
+
     waiting.clear();
    }
   }else{
    status(d.hostOnline?'Conectado. Aguardando vídeo...':'Na sala. Aguardando o transmissor...');
   }
+ });
+
+ socket.on('participants-updated',list=>{
+  renderParticipants(list);
  });
 
  socket.on('app-error',m=>{
@@ -246,15 +346,20 @@ function connect(c,r){
  });
 
  socket.on('host-available',()=>{
-  if(r==='viewer')status('Transmissor conectado. Aguardando vídeo...');
+  if(r==='viewer'){
+   status('Transmissor conectado. Aguardando vídeo...');
+  }
  });
 
  socket.on('host-left',()=>{
   if(r==='viewer'){
    if(peer)peer.close();
+
+   peer=null;
    $('video').srcObject=null;
    $('video').style.display='none';
    $('placeholder').classList.remove('hidden');
+
    status('O transmissor saiu da sala.');
   }
  });
@@ -269,18 +374,27 @@ function connect(c,r){
    if(r==='host'){
     let pc=peers.get(from);
     if(!pc)return;
+
     if(payload.answer)await pc.setRemoteDescription(payload.answer);
     if(payload.candidate)await pc.addIceCandidate(payload.candidate);
+
    }else{
     hostId=from;
+
     if(payload.offer){
      if(!peer)viewerPeer();
+
      await peer.setRemoteDescription(payload.offer);
+
      let a=await peer.createAnswer();
      await peer.setLocalDescription(a);
+
      send(from,{answer:peer.localDescription});
     }
-    if(payload.candidate&&peer)await peer.addIceCandidate(payload.candidate);
+
+    if(payload.candidate&&peer){
+     await peer.addIceCandidate(payload.candidate);
+    }
    }
   }catch(e){
    console.error(e);
@@ -291,48 +405,76 @@ function connect(c,r){
 
 function stop(){
  if(stream)stream.getTracks().forEach(t=>t.stop());
+
  stream=null;
+
  peers.forEach(p=>p.close());
  peers.clear();
 }
 
 function leave(){
  stop();
+
  peer?.close();
  peer=null;
+
  socket?.disconnect();
  socket=null;
+
  room=null;
  role=null;
  hostId=null;
+
  waiting.clear();
 
  $('setup').classList.remove('hidden');
  $('roomPanel').classList.add('hidden');
+
  $('video').srcObject=null;
  $('video').style.display='none';
+
  $('placeholder').classList.remove('hidden');
  $('setupStatus').classList.add('hidden');
+
+ renderParticipants([]);
 }
 
 $('create').onclick=async()=>{
  if(socket)return;
+
  const ok=await requestCapture();
- if(ok)connect(code(),'host');
+
+ if(ok){
+  connect(code(),'host','ADMIN');
+ }
 };
 
 $('join').onclick=()=>{
  let c=$('roomInput').value.trim().toUpperCase();
- if(!/^[A-Z0-9]{5,8}$/.test(c))
+ let n=$('viewerName').value.trim();
+
+ if(!n){
+  return alert('Digite seu nome antes de entrar.');
+ }
+
+ if(!/^[A-Z0-9]{5,8}$/.test(c)){
   return alert('Digite um código de 5 a 8 caracteres.');
- if(!socket)connect(c,'viewer');
+ }
+
+ if(!socket){
+  connect(c,'viewer',n);
+ }
 };
 
 $('copy').onclick=async()=>{
  try{
   await navigator.clipboard.writeText(room);
   $('copy').textContent='Copiado!';
-  setTimeout(()=>$('copy').textContent='Copiar código',1300);
+
+  setTimeout(()=>{
+   $('copy').textContent='Copiar código';
+  },1300);
+
  }catch{
   prompt('Copie o código:',room);
  }
