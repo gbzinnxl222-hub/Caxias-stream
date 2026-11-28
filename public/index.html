@@ -8,615 +8,377 @@
 <script src="/socket.io/socket.io.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090a0e;color:#fff;font-family:Arial,sans-serif}
+body{margin:0;background:#08090d;color:#fff;font-family:Arial,sans-serif}
 header{height:70px;padding:0 25px;display:flex;align-items:center;justify-content:space-between;background:#101116;border-bottom:1px solid #292a32}
 .logo{font-size:21px;font-weight:900;letter-spacing:2px}
 .logo span{color:#e3293b}
 .tag{font-size:11px;color:#999;letter-spacing:2px}
-main{max-width:1250px;margin:30px auto;padding:0 18px}
+main{max-width:1350px;margin:30px auto;padding:0 18px}
 .panel{background:#111319;border:1px solid #282b35;border-radius:13px;padding:22px;margin-bottom:18px}
 h2{margin:0 0 15px;font-size:20px}
 h3{font-size:14px;color:#aaa;margin:0 0 12px}
 input{width:100%;padding:14px;background:#090b10;border:1px solid #30333d;border-radius:8px;color:white;margin:7px 0;outline:none}
 input:focus{border-color:#e3293b}
-button{border:0;border-radius:8px;padding:13px 17px;background:#e3293b;color:white;font-weight:bold;cursor:pointer;margin:5px 4px 5px 0}
-button:hover{filter:brightness(1.15)}
-button.secondary{background:#282b35}
-button:disabled{opacity:.4;cursor:not-allowed}
+button{border:0;border-radius:9px;padding:12px;background:#e3293b;color:white;font-weight:bold;cursor:pointer}
+button:hover{filter:brightness(1.2)}
+.icon-btn{width:46px;height:46px;display:inline-flex;align-items:center;justify-content:center;background:#20232d;border:1px solid #353946;color:white;border-radius:11px}
+.icon-btn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn.active{background:#e3293b;border-color:#e3293b}
+.icon-btn.danger{background:#35151b;border-color:#68242e;color:#ff6573}
+.icon-btn:disabled{opacity:.4;cursor:not-allowed}
 .hidden{display:none!important}
 .muted{color:#999;font-size:13px;line-height:1.6}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px}
 .roombar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .roomcode{font-size:13px;color:#aaa}
 .roomcode strong{color:#fff;letter-spacing:2px}
-.actions{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
-#screenGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:13px}
-.screen-card{background:#080a0e;border:1px solid #30333d;border-radius:10px;overflow:hidden;min-width:0}
+.actions{display:flex;gap:10px;align-items:center;margin:15px 0}
+#screenGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.screen-card{background:#050609;border:1px solid #363944;border-radius:12px;overflow:hidden;min-width:0;position:relative}
 .screen-card video{width:100%;display:block;aspect-ratio:16/9;background:#000;object-fit:contain}
-.screen-label{padding:10px 12px;font-size:13px;color:#ddd;display:flex;justify-content:space-between}
+.screen-label{padding:10px 12px;font-size:12px;color:#ddd;display:flex;justify-content:space-between;align-items:center}
 .live{color:#ff5362;font-size:11px;font-weight:bold}
+.fullscreen-btn{width:35px;height:35px;padding:7px;background:#20232d;border:1px solid #444;border-radius:8px}
+.fullscreen-btn svg{width:18px;height:18px;stroke:white;fill:none;stroke-width:2}
+.empty-screen{min-height:300px;background:#030406;border:1px solid #363944;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#60636d}
+.empty-screen svg{width:48px;height:48px;stroke:#444955;fill:none;stroke-width:1.3}
+.empty-screen span{font-size:12px;letter-spacing:2px}
 #participants{list-style:none;padding:0;margin:0}
 #participants li{padding:12px 0;border-bottom:1px solid #292b33;font-size:13px;display:flex;justify-content:space-between;gap:8px}
 .prole{color:#e34a58;font-size:10px}
-.status{font-size:12px;color:#aaa;margin-top:12px}
+.status{font-size:12px;color:#999;margin-top:12px}
 .volume{display:flex;align-items:center;gap:10px;margin-top:12px;color:#aaa;font-size:12px}
 .volume input{margin:0;padding:0}
 .info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .info{background:#171a22;border:1px solid #292d38;border-radius:10px;padding:15px}
 .info strong{display:block;margin-bottom:7px;font-size:13px}
 .info p{font-size:12px;color:#999;line-height:1.5;margin:0}
-@media(max-width:800px){.layout{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr}}
+.room-tools{display:flex;gap:8px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr}#screenGrid{grid-template-columns:1fr}.empty-screen{min-height:220px}}
 </style>
 </head>
 <body>
+
 <header>
   <div class="logo">CAXIAS <span>STREAM</span></div>
   <div class="tag">CAXIAS RJ</div>
 </header>
 
 <main>
-  <section id="home">
-    <div class="panel">
-      <h2>Entre na sua sala</h2>
-      <p class="muted">Crie uma sala ou entre usando um código. Todos os participantes podem transmitir a própria tela.</p>
-      <input id="yourName" placeholder="Seu nome" maxlength="20">
-      <input id="roomName" placeholder="Nome da sala (para criar)">
-      <button onclick="createRoom()">CRIAR SALA</button>
-      <hr style="border-color:#292b33;margin:20px 0">
-      <h3>ENTRAR EM UMA SALA</h3>
-      <input id="roomCodeInput" placeholder="Código da sala" maxlength="8">
-      <button class="secondary" onclick="joinRoom()">ENTRAR NA SALA</button>
-      <div class="status" id="homeStatus"></div>
-    </div>
+<section id="home">
+  <div class="panel">
+    <h2>Entre na sua sala</h2>
+    <p class="muted">Crie uma sala ou entre usando um código. Todos podem transmitir suas telas.</p>
+    <input id="yourName" placeholder="Seu nome" maxlength="20">
+    <input id="roomName" placeholder="Nome da sala (para criar)">
+    <button onclick="createRoom()">CRIAR SALA</button>
+    <hr style="border-color:#292b33;margin:20px 0">
+    <h3>ENTRAR EM UMA SALA</h3>
+    <input id="roomCodeInput" placeholder="Código da sala" maxlength="8">
+    <button onclick="joinRoom()">ENTRAR NA SALA</button>
+    <div class="status" id="homeStatus"></div>
+  </div>
+  <div class="info-grid">
+    <div class="info"><strong>TRANSMISSÃO LIVRE</strong><p>Todos podem compartilhar a própria tela.</p></div>
+    <div class="info"><strong>ÁUDIO EM GRUPO</strong><p>Converse com os participantes usando o microfone.</p></div>
+    <div class="info"><strong>SALAS PRIVADAS</strong><p>Compartilhe o código para outras pessoas entrarem.</p></div>
+  </div>
+</section>
 
-    <div class="info-grid">
-      <div class="info"><strong>TRANSMISSÃO LIVRE</strong><p>Todos podem compartilhar a própria tela.</p></div>
-      <div class="info"><strong>ÁUDIO EM GRUPO</strong><p>Converse com os participantes usando o microfone.</p></div>
-      <div class="info"><strong>SALAS PRIVADAS</strong><p>Compartilhe o código para outras pessoas entrarem.</p></div>
+<section id="inside" class="hidden">
+  <div class="panel roombar">
+    <div>
+      <h2 id="roomTitle">Sala</h2>
+      <div class="roomcode">CÓDIGO: <strong id="roomCode"></strong></div>
     </div>
-  </section>
-
-  <section id="inside" class="hidden">
-    <div class="panel roombar">
-      <div>
-        <h2 id="roomTitle">Sala</h2>
-        <div class="roomcode">CÓDIGO: <strong id="roomCode"></strong></div>
-      </div>
-      <div>
-        <button class="secondary" onclick="copyCode()">COPIAR CÓDIGO</button>
-        <button class="secondary" onclick="leaveRoom()">SAIR</button>
-      </div>
+    <div class="room-tools">
+      <button class="icon-btn" title="Copiar código" aria-label="Copiar código" onclick="copyCode()">
+        <svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+      <button class="icon-btn danger" title="Sair da sala" aria-label="Sair da sala" onclick="leaveRoom()">
+        <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+      </button>
     </div>
+  </div>
 
-    <div class="layout">
-      <div>
-        <div class="panel">
-          <h2>Transmissões da sala</h2>
-          <p class="muted">As telas compartilhadas pelos participantes aparecem aqui.</p>
+  <div class="layout">
+    <div>
+      <div class="panel">
+        <div class="roombar">
+          <div>
+            <h2>Transmissões</h2>
+            <p class="muted">Compartilhe sua tela ou assista às transmissões da sala.</p>
+          </div>
           <div class="actions">
-            <button id="shareButton" onclick="toggleScreen()">INICIAR TRANSMISSÃO</button>
-            <button id="micButton" class="secondary" onclick="toggleMic()">ATIVAR MICROFONE</button>
+            <button id="shareButton" class="icon-btn" title="Iniciar transmissão" aria-label="Iniciar transmissão" onclick="toggleScreen()">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M9 10l3-3 3 3"/></svg>
+            </button>
+            <button id="micButton" class="icon-btn" title="Ativar microfone" aria-label="Ativar microfone" onclick="toggleMic()">
+              <svg id="micIcon" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>
+            </button>
           </div>
-          <div class="volume">
-            <span>VOLUME DAS TELAS</span>
-            <input id="volume" type="range" min="0" max="100" value="100" oninput="changeVolume(this.value)">
-            <span id="volumeValue">100%</span>
-          </div>
-          <div class="status" id="roomStatus">Conectado.</div>
         </div>
 
-        <div id="screenGrid"></div>
+        <div class="volume">
+          <span>VOLUME</span>
+          <input id="volume" type="range" min="0" max="100" value="100" oninput="changeVolume(this.value)">
+          <span id="volumeValue">100%</span>
+        </div>
+        <div class="status" id="roomStatus">Conectado.</div>
       </div>
 
-      <aside class="panel">
-        <h2>Participantes</h2>
-        <p class="muted"><span id="participantCount">0</span> pessoa(s) na sala</p>
-        <ul id="participants"></ul>
-      </aside>
+      <div id="screenGrid">
+        <div class="empty-screen" id="emptyScreen">
+          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="15" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span>NENHUMA TRANSMISSÃO ATIVA</span>
+        </div>
+      </div>
     </div>
-  </section>
+
+    <aside class="panel">
+      <h2>Participantes</h2>
+      <p class="muted"><span id="participantCount">0</span> pessoa(s) na sala</p>
+      <ul id="participants"></ul>
+    </aside>
+  </div>
+</section>
 </main>
 
 <script>
-const socket = io();
+const socket=io();
+let myRoom="",myRole="viewer",myName="",myScreen=null,myMic=null,participants=[];
+const screenOut=new Map(),screenIn=new Map(),voiceOut=new Map(),voiceIn=new Map(),remoteAudio=new Map();
+const $=id=>document.getElementById(id);
 
-let myRoom = "";
-let myRole = "viewer";
-let myName = "";
-let myScreen = null;
-let myMic = null;
-let participants = [];
+function status(message){$("roomStatus").textContent=message}
+function makeCode(){return Math.random().toString(36).substring(2,8).toUpperCase()}
 
-const screenOut = new Map();
-const screenIn = new Map();
-const voiceOut = new Map();
-const voiceIn = new Map();
-const remoteAudio = new Map();
-
-const $ = id => document.getElementById(id);
-
-function status(message) {
-  $("roomStatus").textContent = message;
+function createRoom(){
+ const name=$("yourName").value.trim(),title=$("roomName").value.trim();
+ if(!name||!title){$("homeStatus").textContent="Digite seu nome e o nome da sala.";return}
+ connectToRoom(makeCode(),"host",name,title);
+}
+function joinRoom(){
+ const name=$("yourName").value.trim(),code=$("roomCodeInput").value.trim().toUpperCase();
+ if(!name||!code){$("homeStatus").textContent="Digite seu nome e o código.";return}
+ connectToRoom(code,"viewer",name,"");
+}
+function connectToRoom(code,role,name,title){
+ if(myRoom)return;
+ myRoom=code;myRole=role;myName=name;
+ socket.emit("join-room",{room:code,role,name,roomName:title});
+ $("homeStatus").textContent="Entrando na sala...";
 }
 
-function makeCode() {
-  return Math.random().toString(36).substring(2, 8).toUpperCase();
+socket.on("joined",data=>{
+ myRoom=data.room;
+ $("home").classList.add("hidden");
+ $("inside").classList.remove("hidden");
+ $("roomTitle").textContent=data.roomName||"Sala";
+ $("roomCode").textContent=data.room;
+ updateParticipants(data.participants||[]);
+ syncScreenPeers();syncVoicePeers();
+});
+socket.on("app-error",message=>{
+ $("homeStatus").textContent=message;status(message);myRoom="";
+});
+socket.on("participants-updated",list=>{
+ updateParticipants(list);syncScreenPeers();syncVoicePeers();
+});
+
+function updateParticipants(list){
+ participants=list||[];
+ $("participantCount").textContent=participants.length;
+ $("participants").innerHTML=participants.map(p=>`
+ <li><span>${escapeHTML(p.name)} ${p.id===socket.id?"(Você)":""}</span>
+ <span><span class="prole">${p.role==="ADMIN"?"ADMIN":"MEMBRO"}</span>
+ ${p.sharing?" 🖥️":""}${p.micOn?" 🎙️":""}</span></li>`).join("");
 }
-
-function createRoom() {
-  const name = $("yourName").value.trim();
-  const title = $("roomName").value.trim();
-
-  if (!name || !title) {
-    $("homeStatus").textContent = "Digite seu nome e o nome da sala.";
-    return;
-  }
-
-  connectToRoom(makeCode(), "host", name, title);
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+function otherParticipants(){return participants.filter(p=>p.id!==socket.id)}
 
-function joinRoom() {
-  const name = $("yourName").value.trim();
-  const code = $("roomCodeInput").value.trim().toUpperCase();
-
-  if (!name || !code) {
-    $("homeStatus").textContent = "Digite seu nome e o código da sala.";
-    return;
-  }
-
-  connectToRoom(code, "viewer", name, "");
-}
-
-function connectToRoom(code, role, name, title) {
-  if (myRoom) return;
-
-  myRoom = code;
-  myRole = role;
-  myName = name;
-
-  socket.emit("join-room", {
-    room: code,
-    role,
-    name,
-    roomName: title
-  });
-
-  $("homeStatus").textContent = "Entrando na sala...";
-}
-
-socket.on("joined", data => {
-  myRoom = data.room;
-  $("home").classList.add("hidden");
-  $("inside").classList.remove("hidden");
-  $("roomTitle").textContent = data.roomName || "Sala";
-  $("roomCode").textContent = data.room;
-  updateParticipants(data.participants || []);
-  status("Você entrou na sala.");
-
+/* TELA */
+async function toggleScreen(){
+ if(myScreen){stopScreen();return}
+ try{
+  myScreen=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+  createScreenTile(socket.id,myName,myScreen,true);
+  myScreen.getVideoTracks()[0].addEventListener("ended",stopScreen);
+  $("shareButton").classList.add("active");
+  $("shareButton").title="Encerrar transmissão";
+  socket.emit("screen-state",true);
+  status("Sua tela está sendo transmitida.");
   syncScreenPeers();
-  syncVoicePeers();
+ }catch(e){status("Transmissão cancelada ou sem permissão.")}
+}
+function stopScreen(){
+ if(!myScreen)return;
+ myScreen.getTracks().forEach(t=>t.stop());
+ myScreen=null;
+ closeAll(screenOut);removeScreenTile(socket.id);
+ $("shareButton").classList.remove("active");
+ $("shareButton").title="Iniciar transmissão";
+ socket.emit("screen-state",false);
+ status("Transmissão encerrada.");
+}
+function syncScreenPeers(){
+ if(!myScreen)return;
+ otherParticipants().forEach(p=>{if(!screenOut.has(p.id))startScreenPeer(p.id)});
+}
+async function startScreenPeer(peerId){
+ if(!myScreen||screenOut.has(peerId))return;
+ const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+ screenOut.set(peerId,pc);
+ myScreen.getTracks().forEach(track=>pc.addTrack(track,myScreen));
+ pc.onicecandidate=e=>{if(e.candidate)sendSignal("screen-signal",peerId,"out",{candidate:e.candidate})};
+ try{
+  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+  sendSignal("screen-signal",peerId,"out",{description:pc.localDescription});
+ }catch(e){console.error(e)}
+}
+socket.on("screen-signal",async({from,side,data})=>{
+ try{
+  if(data.description?.type==="offer"){
+   let pc=screenIn.get(from);if(pc)pc.close();
+   pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+   screenIn.set(from,pc);
+   pc.ontrack=e=>{
+    const owner=participants.find(p=>p.id===from);
+    createScreenTile(from,owner?.name||"Participante",e.streams[0]);
+   };
+   pc.onicecandidate=e=>{if(e.candidate)sendSignal("screen-signal",from,"in",{candidate:e.candidate})};
+   await pc.setRemoteDescription(data.description);
+   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+   sendSignal("screen-signal",from,"in",{description:pc.localDescription});return;
+  }
+  if(data.description?.type==="answer"){
+   const pc=screenOut.get(from);if(pc)await pc.setRemoteDescription(data.description);return;
+  }
+  if(data.candidate){
+   const pc=side==="out"?screenIn.get(from):screenOut.get(from);
+   if(pc&&pc.remoteDescription)await pc.addIceCandidate(data.candidate);
+  }
+ }catch(e){console.error("Tela:",e)}
+});
+socket.on("screen-ended",({id})=>{
+ if(id===socket.id)return;
+ screenIn.get(id)?.close();screenIn.delete(id);removeScreenTile(id);
 });
 
-socket.on("app-error", message => {
-  $("homeStatus").textContent = message;
-  status(message);
-  myRoom = "";
+function createScreenTile(id,name,stream,local=false){
+ let card=document.getElementById("screen-"+id);
+ if(!card){
+  card=document.createElement("div");card.className="screen-card";card.id="screen-"+id;
+  const video=document.createElement("video");video.autoplay=true;video.playsInline=true;video.muted=local;
+  const label=document.createElement("div");label.className="screen-label";
+  const nameSpan=document.createElement("span");nameSpan.className="screen-name";
+  const live=document.createElement("span");live.className="live";live.textContent="● AO VIVO";
+  const full=document.createElement("button");full.className="fullscreen-btn";full.title="Tela cheia";full.setAttribute("aria-label","Tela cheia");
+  full.innerHTML='<svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
+  full.onclick=()=>{if(card.requestFullscreen)card.requestFullscreen()};
+  label.append(nameSpan,live,full);card.append(video,label);
+  $("screenGrid").appendChild(card);
+ }
+ card.querySelector(".screen-name").textContent=name+(local?" (Sua tela)":"");
+ const video=card.querySelector("video");
+ if(video.srcObject!==stream)video.srcObject=stream;
+ video.volume=Number($("volume").value)/100;
+ updateEmptyScreen();
+}
+function removeScreenTile(id){
+ document.getElementById("screen-"+id)?.remove();updateEmptyScreen();
+}
+function updateEmptyScreen(){
+ const hasScreens=$("screenGrid").querySelector(".screen-card");
+ const empty=$("emptyScreen");
+ if(empty)empty.style.display=hasScreens?"none":"flex";
+}
+
+/* MICROFONE */
+async function toggleMic(){
+ if(myMic){
+  myMic.getTracks().forEach(t=>t.stop());myMic=null;closeAll(voiceOut);
+  $("micButton").classList.remove("active");$("micButton").title="Ativar microfone";
+  socket.emit("voice-state",false);status("Microfone desligado.");return;
+ }
+ try{
+  myMic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  $("micButton").classList.add("active");$("micButton").title="Desligar microfone";
+  socket.emit("voice-state",true);syncVoicePeers();status("Microfone ligado.");
+ }catch(e){status("Não foi possível acessar o microfone.")}
+}
+function syncVoicePeers(){
+ if(!myMic)return;
+ otherParticipants().forEach(p=>{if(!voiceOut.has(p.id))startVoicePeer(p.id)});
+}
+async function startVoicePeer(peerId){
+ if(!myMic||voiceOut.has(peerId))return;
+ const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+ voiceOut.set(peerId,pc);myMic.getTracks().forEach(t=>pc.addTrack(t,myMic));
+ pc.onicecandidate=e=>{if(e.candidate)sendSignal("voice-signal",peerId,"out",{candidate:e.candidate})};
+ try{
+  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+  sendSignal("voice-signal",peerId,"out",{description:pc.localDescription});
+ }catch(e){console.error(e)}
+}
+socket.on("voice-signal",async({from,side,data})=>{
+ try{
+  if(data.description?.type==="offer"){
+   let pc=voiceIn.get(from);if(pc)pc.close();
+   pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+   voiceIn.set(from,pc);
+   pc.ontrack=e=>{
+    let audio=remoteAudio.get(from);
+    if(!audio){audio=new Audio();audio.autoplay=true;remoteAudio.set(from,audio)}
+    audio.srcObject=e.streams[0];audio.play().catch(()=>{});
+   };
+   pc.onicecandidate=e=>{if(e.candidate)sendSignal("voice-signal",from,"in",{candidate:e.candidate})};
+   await pc.setRemoteDescription(data.description);
+   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+   sendSignal("voice-signal",from,"in",{description:pc.localDescription});return;
+  }
+  if(data.description?.type==="answer"){
+   const pc=voiceOut.get(from);if(pc)await pc.setRemoteDescription(data.description);return;
+  }
+  if(data.candidate){
+   const pc=side==="out"?voiceIn.get(from):voiceOut.get(from);
+   if(pc&&pc.remoteDescription)await pc.addIceCandidate(data.candidate);
+  }
+ }catch(e){console.error("Áudio:",e)}
 });
 
-socket.on("participants-updated", list => {
-  updateParticipants(list);
-  syncScreenPeers();
-  syncVoicePeers();
-});
-
-function updateParticipants(list) {
-  participants = list || [];
-  $("participantCount").textContent = participants.length;
-
-  $("participants").innerHTML = participants.map(p => `
-    <li>
-      <span>${escapeHTML(p.name)} ${p.id === socket.id ? "(Você)" : ""}</span>
-      <span>
-        <span class="prole">${p.role === "ADMIN" ? "ADMIN" : "MEMBRO"}</span>
-        ${p.sharing ? " 🖥️" : ""}
-        ${p.micOn ? " 🎙️" : ""}
-      </span>
-    </li>
-  `).join("");
+function sendSignal(event,to,side,data){socket.emit(event,{to,side,data})}
+function closeAll(map){map.forEach(pc=>pc.close());map.clear()}
+function changeVolume(value){
+ $("volumeValue").textContent=value+"%";
+ document.querySelectorAll("#screenGrid video").forEach(v=>{if(!v.muted)v.volume=Number(value)/100});
 }
-
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[c]);
+function copyCode(){
+ navigator.clipboard.writeText(myRoom).then(()=>status("Código copiado!")).catch(()=>status("Erro ao copiar."));
 }
-
-function otherParticipants() {
-  return participants.filter(p => p.id !== socket.id);
+function leaveRoom(){
+ stopScreen();
+ if(myMic){myMic.getTracks().forEach(t=>t.stop());myMic=null}
+ closeAll(screenOut);closeAll(screenIn);closeAll(voiceOut);closeAll(voiceIn);
+ remoteAudio.forEach(a=>{a.pause();a.srcObject=null});remoteAudio.clear();
+ socket.emit("leave-room");
+ document.querySelectorAll(".screen-card").forEach(c=>c.remove());
+ updateEmptyScreen();
+ myRoom="";participants=[];
+ $("inside").classList.add("hidden");$("home").classList.remove("hidden");
+ $("micButton").classList.remove("active");$("micButton").title="Ativar microfone";
+ $("shareButton").classList.remove("active");$("shareButton").title="Iniciar transmissão";
+ $("homeStatus").textContent="";
 }
-
-/* ---------------- TRANSMISSÃO DE TELA ---------------- */
-
-async function toggleScreen() {
-  if (myScreen) {
-    stopScreen();
-    return;
-  }
-
-  try {
-    myScreen = await navigator.mediaDevices.getDisplayMedia({
-      video: true,
-      audio: true
-    });
-
-    createScreenTile(socket.id, myName, myScreen, true);
-
-    myScreen.getVideoTracks()[0].addEventListener("ended", stopScreen);
-
-    $("shareButton").textContent = "ENCERRAR TRANSMISSÃO";
-    status("Sua tela está sendo transmitida.");
-
-    socket.emit("screen-state", true);
-    syncScreenPeers();
-  } catch (error) {
-    status("Transmissão cancelada ou sem permissão.");
-  }
-}
-
-function stopScreen() {
-  if (!myScreen) return;
-
-  myScreen.getTracks().forEach(track => track.stop());
-  myScreen = null;
-
-  closeAll(screenOut);
-  removeScreenTile(socket.id);
-
-  $("shareButton").textContent = "INICIAR TRANSMISSÃO";
-  socket.emit("screen-state", false);
-  status("Sua transmissão foi encerrada.");
-}
-
-function syncScreenPeers() {
-  if (!myScreen) return;
-
-  otherParticipants().forEach(p => {
-    if (!screenOut.has(p.id)) startScreenPeer(p.id);
-  });
-}
-
-async function startScreenPeer(peerId) {
-  if (!myScreen || screenOut.has(peerId)) return;
-
-  const pc = new RTCPeerConnection({
-    iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
-  });
-
-  screenOut.set(peerId, pc);
-
-  myScreen.getTracks().forEach(track => pc.addTrack(track, myScreen));
-
-  pc.onicecandidate = event => {
-    if (event.candidate) {
-      sendSignal("screen-signal", peerId, "out", {
-        candidate: event.candidate
-      });
-    }
-  };
-
-  try {
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    sendSignal("screen-signal", peerId, "out", {
-      description: pc.localDescription
-    });
-  } catch (error) {
-    console.error("Erro ao iniciar transmissão:", error);
-  }
-}
-
-socket.on("screen-signal", async ({ from, side, data }) => {
-  try {
-    if (data.description?.type === "offer") {
-      let pc = screenIn.get(from);
-
-      if (pc) pc.close();
-
-      pc = new RTCPeerConnection({
-        iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
-      });
-
-      screenIn.set(from, pc);
-
-      pc.ontrack = event => {
-        const owner = participants.find(p => p.id === from);
-        createScreenTile(from, owner?.name || "Participante", event.streams[0]);
-      };
-
-      pc.onicecandidate = event => {
-        if (event.candidate) {
-          sendSignal("screen-signal", from, "in", {
-            candidate: event.candidate
-          });
-        }
-      };
-
-      await pc.setRemoteDescription(data.description);
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-
-      sendSignal("screen-signal", from, "in", {
-        description: pc.localDescription
-      });
-      return;
-    }
-
-    if (data.description?.type === "answer") {
-      const pc = screenOut.get(from);
-      if (pc) await pc.setRemoteDescription(data.description);
-      return;
-    }
-
-    if (data.candidate) {
-      const pc = side === "out" ? screenIn.get(from) : screenOut.get(from);
-      if (pc && pc.remoteDescription) {
-        await pc.addIceCandidate(data.candidate);
-      }
-    }
-  } catch (error) {
-    console.error("Erro na conexão de tela:", error);
-  }
-});
-
-socket.on("screen-ended", ({ id }) => {
-  if (id === socket.id) return;
-
-  screenIn.get(id)?.close();
-  screenIn.delete(id);
-  removeScreenTile(id);
-});
-
-function createScreenTile(id, name, stream, local = false) {
-  let card = document.getElementById("screen-" + id);
-
-  if (!card) {
-    card = document.createElement("div");
-    card.className = "screen-card";
-    card.id = "screen-" + id;
-
-    const video = document.createElement("video");
-    video.autoplay = true;
-    video.playsInline = true;
-    video.muted = local;
-
-    const label = document.createElement("div");
-    label.className = "screen-label";
-    label.innerHTML = `<span class="screen-name"></span><span class="live">● AO VIVO</span>`;
-
-    card.append(video, label);
-    $("screenGrid").appendChild(card);
-  }
-
-  card.querySelector(".screen-name").textContent =
-    name + (local ? " (Sua tela)" : "");
-
-  const video = card.querySelector("video");
-  if (video.srcObject !== stream) {
-    video.srcObject = stream;
-  }
-
-  video.volume = Number($("volume").value) / 100;
-}
-
-function removeScreenTile(id) {
-  document.getElementById("screen-" + id)?.remove();
-}
-
-/* ---------------- MICROFONE E VOZ ---------------- */
-
-async function toggleMic() {
-  if (myMic) {
-    myMic.getTracks().forEach(track => track.stop());
-    myMic = null;
-    closeAll(voiceOut);
-    $("micButton").textContent = "ATIVAR MICROFONE";
-    socket.emit("voice-state", false);
-    status("Microfone desligado.");
-    return;
-  }
-
-  try {
-    myMic = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      },
-      video: false
-    });
-
-    $("micButton").textContent = "DESLIGAR MICROFONE";
-    socket.emit("voice-state", true);
-    syncVoicePeers();
-    status("Microfone ligado.");
-  } catch (error) {
-    status("Não foi possível acessar o microfone.");
-  }
-}
-
-function syncVoicePeers() {
-  if (!myMic) return;
-
-  otherParticipants().forEach(p => {
-    if (!voiceOut.has(p.id)) startVoicePeer(p.id);
-  });
-}
-
-async function startVoicePeer(peerId) {
-  if (!myMic || voiceOut.has(peerId)) return;
-
-  const pc = new RTCPeerConnection({
-    iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
-  });
-
-  voiceOut.set(peerId, pc);
-  myMic.getTracks().forEach(track => pc.addTrack(track, myMic));
-
-  pc.onicecandidate = event => {
-    if (event.candidate) {
-      sendSignal("voice-signal", peerId, "out", {
-        candidate: event.candidate
-      });
-    }
-  };
-
-  try {
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    sendSignal("voice-signal", peerId, "out", {
-      description: pc.localDescription
-    });
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-socket.on("voice-signal", async ({ from, side, data }) => {
-  try {
-    if (data.description?.type === "offer") {
-      let pc = voiceIn.get(from);
-      if (pc) pc.close();
-
-      pc = new RTCPeerConnection({
-        iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
-      });
-
-      voiceIn.set(from, pc);
-
-      pc.ontrack = event => {
-        let audio = remoteAudio.get(from);
-
-        if (!audio) {
-          audio = new Audio();
-          audio.autoplay = true;
-          remoteAudio.set(from, audio);
-        }
-
-        audio.srcObject = event.streams[0];
-        audio.play().catch(() => {});
-      };
-
-      pc.onicecandidate = event => {
-        if (event.candidate) {
-          sendSignal("voice-signal", from, "in", {
-            candidate: event.candidate
-          });
-        }
-      };
-
-      await pc.setRemoteDescription(data.description);
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-
-      sendSignal("voice-signal", from, "in", {
-        description: pc.localDescription
-      });
-      return;
-    }
-
-    if (data.description?.type === "answer") {
-      const pc = voiceOut.get(from);
-      if (pc) await pc.setRemoteDescription(data.description);
-      return;
-    }
-
-    if (data.candidate) {
-      const pc = side === "out" ? voiceIn.get(from) : voiceOut.get(from);
-      if (pc && pc.remoteDescription) {
-        await pc.addIceCandidate(data.candidate);
-      }
-    }
-  } catch (error) {
-    console.error("Erro no áudio:", error);
-  }
-});
-
-/* ---------------- UTILIDADES ---------------- */
-
-function sendSignal(event, to, side, data) {
-  socket.emit(event, { to, side, data });
-}
-
-function closeAll(map) {
-  map.forEach(pc => pc.close());
-  map.clear();
-}
-
-function changeVolume(value) {
-  $("volumeValue").textContent = value + "%";
-  document.querySelectorAll("#screenGrid video").forEach(video => {
-    if (!video.muted) video.volume = Number(value) / 100;
-  });
-}
-
-function copyCode() {
-  navigator.clipboard.writeText(myRoom)
-    .then(() => status("Código copiado!"))
-    .catch(() => status("Não foi possível copiar o código."));
-}
-
-function leaveRoom() {
-  stopScreen();
-
-  if (myMic) {
-    myMic.getTracks().forEach(track => track.stop());
-    myMic = null;
-  }
-
-  closeAll(screenOut);
-  closeAll(screenIn);
-  closeAll(voiceOut);
-  closeAll(voiceIn);
-
-  remoteAudio.forEach(audio => {
-    audio.pause();
-    audio.srcObject = null;
-  });
-  remoteAudio.clear();
-
-  socket.emit("leave-room");
-
-  document.querySelectorAll(".screen-card").forEach(card => card.remove());
-
-  myRoom = "";
-  participants = [];
-
-  $("inside").classList.add("hidden");
-  $("home").classList.remove("hidden");
-  $("micButton").textContent = "ATIVAR MICROFONE";
-  $("shareButton").textContent = "INICIAR TRANSMISSÃO";
-  $("homeStatus").textContent = "";
-}
-
-socket.on("participant-left", id => {
-  screenOut.get(id)?.close();
-  screenIn.get(id)?.close();
-  voiceOut.get(id)?.close();
-  voiceIn.get(id)?.close();
-
-  screenOut.delete(id);
-  screenIn.delete(id);
-  voiceOut.delete(id);
-  voiceIn.delete(id);
-
-  const audio = remoteAudio.get(id);
-  if (audio) {
-    audio.pause();
-    audio.srcObject = null;
-    remoteAudio.delete(id);
-  }
-
-  removeScreenTile(id);
+socket.on("participant-left",id=>{
+ screenOut.get(id)?.close();screenIn.get(id)?.close();
+ voiceOut.get(id)?.close();voiceIn.get(id)?.close();
+ screenOut.delete(id);screenIn.delete(id);voiceOut.delete(id);voiceIn.delete(id);
+ const audio=remoteAudio.get(id);
+ if(audio){audio.pause();audio.srcObject=null;remoteAudio.delete(id)}
+ removeScreenTile(id);
 });
 </script>
 </body>
