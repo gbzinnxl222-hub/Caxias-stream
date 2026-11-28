@@ -1,865 +1,623 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#08080c">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CAXIAS STREAM | CAXIAS RJ</title>
+<script src="/socket.io/socket.io.js"></script>
 <style>
-:root{--red:#ff2638;--bg:#08080c;--panel:#17151d;--line:#482630;--muted:#aaa5b1}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;color:#fff;font:15px system-ui,Arial;background:radial-gradient(ellipse at 50% -15%,#54101e,transparent 48%),linear-gradient(135deg,#08080c,#111019 60%,#08080c)}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.12;background-image:linear-gradient(#fff1 1px,transparent 1px),linear-gradient(90deg,#fff1 1px,transparent 1px);background-size:40px 40px}
-.wrap{position:relative;max-width:1100px;margin:auto;padding:24px 16px 45px}
-.top{display:flex;justify-content:space-between;align-items:center}
-.brand{font-weight:1000;letter-spacing:2px;font-size:20px}
-.brand b,.hero span{color:var(--red);text-shadow:0 0 20px #ff263866}
-.tag{border:1px solid #8d2635;color:#ff7a86;border-radius:30px;padding:7px 13px;font-size:10px;font-weight:900;letter-spacing:2px}
-.hero{text-align:center;padding:55px 0 30px}
-.kicker{color:#ff6675;font-size:11px;font-weight:900;letter-spacing:4px}
-.hero h1{font-size:clamp(38px,7vw,66px);line-height:1.05;margin:14px 0;letter-spacing:-2px}
-.hero p{color:var(--muted);max-width:680px;margin:auto;line-height:1.7}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
-.feature{background:#15131bd9;border:1px solid #ffffff12;border-radius:14px;padding:17px}
-.feature strong{display:block;margin-bottom:5px}
-.feature span{font-size:12px;color:var(--muted);line-height:1.5}
-.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.card{background:linear-gradient(145deg,#211c25ed,#111016f2);border:1px solid var(--line);border-radius:19px;padding:23px;box-shadow:0 15px 45px #0005}
-.card h2{margin:0 0 7px}
-.desc{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 16px}
-label{display:block;font-size:10px;font-weight:900;letter-spacing:1.5px;color:#ddd;margin:14px 0 7px}
-input{width:100%;padding:14px;border-radius:11px;border:1px solid #49313a;background:#0b0b11;color:white;font:inherit;outline:none}
-input:focus{border-color:var(--red);box-shadow:0 0 0 3px #ff26381c}
-button{font:inherit;cursor:pointer;border:0;border-radius:11px;padding:13px 16px;font-weight:900;transition:.2s}
-button:hover{transform:translateY(-2px);filter:brightness(1.12)}
-button:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.primary{width:100%;color:white;background:linear-gradient(110deg,#ff3448,#a90019);box-shadow:0 5px 22px #ff26382b;margin-top:14px}
-.secondary{color:#eee;background:#28242e;border:1px solid #51404a}
-.note{background:#2a1118;border:1px solid #6a2735;color:#e8c3ca;padding:12px;border-radius:11px;font-size:12px;margin-top:14px;line-height:1.5}
+body{margin:0;background:#090a0e;color:#fff;font-family:Arial,sans-serif}
+header{height:70px;padding:0 25px;display:flex;align-items:center;justify-content:space-between;background:#101116;border-bottom:1px solid #292a32}
+.logo{font-size:21px;font-weight:900;letter-spacing:2px}
+.logo span{color:#e3293b}
+.tag{font-size:11px;color:#999;letter-spacing:2px}
+main{max-width:1250px;margin:30px auto;padding:0 18px}
+.panel{background:#111319;border:1px solid #282b35;border-radius:13px;padding:22px;margin-bottom:18px}
+h2{margin:0 0 15px;font-size:20px}
+h3{font-size:14px;color:#aaa;margin:0 0 12px}
+input{width:100%;padding:14px;background:#090b10;border:1px solid #30333d;border-radius:8px;color:white;margin:7px 0;outline:none}
+input:focus{border-color:#e3293b}
+button{border:0;border-radius:8px;padding:13px 17px;background:#e3293b;color:white;font-weight:bold;cursor:pointer;margin:5px 4px 5px 0}
+button:hover{filter:brightness(1.15)}
+button.secondary{background:#282b35}
+button:disabled{opacity:.4;cursor:not-allowed}
 .hidden{display:none!important}
-.room{margin-top:18px}
-.roomtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.small{font-size:10px;color:#aaa;letter-spacing:2px;font-weight:900}
-.roomname{font-size:23px;font-weight:950;margin:4px 0 8px;overflow-wrap:anywhere}
-.code{font-size:27px;font-weight:1000;letter-spacing:5px;color:#ff6877}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.status{margin:16px 0;padding:12px;border:1px solid #40323a;border-radius:11px;color:#ccc;display:flex;gap:9px;align-items:center;font-size:13px;background:#0b0b10}
-.dot{width:9px;height:9px;border-radius:50%;background:#777;flex-shrink:0}
-.dot.live{background:#28d994;box-shadow:0 0 14px #28d994}
-.stage{position:relative;background:#030305;border:1px solid #48303a;border-radius:15px;min-height:280px;display:grid;place-items:center;overflow:hidden}
-.stage video{display:none;width:100%;max-height:70vh;object-fit:contain}
-.placeholder{text-align:center;color:#898592;padding:40px 20px}
-.placeholder strong{display:block;color:#eee;font-size:17px;margin:10px}
-.stage-label{position:absolute;top:13px;left:13px;background:#17151c;border:1px solid #ffffff20;border-radius:7px;padding:6px 10px;font-size:10px;letter-spacing:1px;color:#ff8792;z-index:1}
-.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#111016;border:1px solid #392630;border-radius:13px;padding:13px;margin-top:12px}
-.volume-wrap{display:flex;align-items:center;gap:10px;flex:1;min-width:190px}
-.volume-wrap label{margin:0}
-.volume-wrap input{padding:0;accent-color:var(--red)}
-.call-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-.call-actions button{flex:1;min-width:180px}
-.participants{margin-top:17px;background:#0d0c12;border:1px solid var(--line);border-radius:15px;padding:17px}
-.participants-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.participants-title{font-weight:950;font-size:12px;letter-spacing:2px}
-.count{background:#45131e;color:#ff8490;padding:5px 11px;border-radius:20px;font-size:12px;font-weight:900}
-.participant-list{display:grid;gap:8px}
-.participant{display:flex;align-items:center;gap:10px;padding:10px;background:#19171f;border:1px solid #302832;border-radius:10px}
-.avatar{width:34px;height:34px;border-radius:50%;background:#4a1723;display:grid;place-items:center;font-weight:950;color:#ff8994;flex-shrink:0}
-.participant-info{flex:1;min-width:0}
-.participant-name{font-weight:850;overflow-wrap:anywhere}
-.participant-role{font-size:10px;color:#aaa}
-.admin{font-size:10px;font-weight:950;color:#ff8792;border:1px solid #713039;padding:5px 8px;border-radius:6px}
-.mic-state{font-size:10px;color:#aaa}
-.empty{font-size:12px;color:#888;padding:8px 0}
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:17px}
-.info-box{padding:15px;border:1px solid #352630;background:#131118;border-radius:13px}
-.info-box strong{display:block;margin-bottom:5px}
-.info-box p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
-.foot{text-align:center;color:#716b78;font-size:11px;margin-top:30px;letter-spacing:1px}
-@media(max-width:680px){
-.cards,.features,.info-grid{grid-template-columns:1fr}
-.hero{padding:40px 0 22px}
-.hero h1{font-size:clamp(35px,10vw,48px)}
-.card{padding:19px}
-.wrap{padding-left:13px;padding-right:13px}
-.brand{font-size:16px}
-.tag{font-size:9px}
-.roomname{font-size:19px}
-.code{font-size:23px}
-.controls{align-items:stretch}
-}
+.muted{color:#999;font-size:13px;line-height:1.6}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px}
+.roombar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.roomcode{font-size:13px;color:#aaa}
+.roomcode strong{color:#fff;letter-spacing:2px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}
+#screenGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:13px}
+.screen-card{background:#080a0e;border:1px solid #30333d;border-radius:10px;overflow:hidden;min-width:0}
+.screen-card video{width:100%;display:block;aspect-ratio:16/9;background:#000;object-fit:contain}
+.screen-label{padding:10px 12px;font-size:13px;color:#ddd;display:flex;justify-content:space-between}
+.live{color:#ff5362;font-size:11px;font-weight:bold}
+#participants{list-style:none;padding:0;margin:0}
+#participants li{padding:12px 0;border-bottom:1px solid #292b33;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+.prole{color:#e34a58;font-size:10px}
+.status{font-size:12px;color:#aaa;margin-top:12px}
+.volume{display:flex;align-items:center;gap:10px;margin-top:12px;color:#aaa;font-size:12px}
+.volume input{margin:0;padding:0}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.info{background:#171a22;border:1px solid #292d38;border-radius:10px;padding:15px}
+.info strong{display:block;margin-bottom:7px;font-size:13px}
+.info p{font-size:12px;color:#999;line-height:1.5;margin:0}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.info-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<main class="wrap">
-
-<header class="top">
-<div class="brand">CAXIAS <b>STREAM</b></div>
-<div class="tag">CAXIAS RJ</div>
+<header>
+  <div class="logo">CAXIAS <span>STREAM</span></div>
+  <div class="tag">CAXIAS RJ</div>
 </header>
 
-<section class="hero">
-<div class="kicker">PLATAFORMA DE TRANSMISSÃO E VOZ</div>
-<h1>Compartilhe. <span>Conecte.</span></h1>
-<p>Crie uma sala privada para transmitir sua tela, conversar por voz e acompanhar quem está conectado. Tudo direto pelo navegador, sem instalar aplicativo.</p>
-</section>
+<main>
+  <section id="home">
+    <div class="panel">
+      <h2>Entre na sua sala</h2>
+      <p class="muted">Crie uma sala ou entre usando um código. Todos os participantes podem transmitir a própria tela.</p>
+      <input id="yourName" placeholder="Seu nome" maxlength="20">
+      <input id="roomName" placeholder="Nome da sala (para criar)">
+      <button onclick="createRoom()">CRIAR SALA</button>
+      <hr style="border-color:#292b33;margin:20px 0">
+      <h3>ENTRAR EM UMA SALA</h3>
+      <input id="roomCodeInput" placeholder="Código da sala" maxlength="8">
+      <button class="secondary" onclick="joinRoom()">ENTRAR NA SALA</button>
+      <div class="status" id="homeStatus"></div>
+    </div>
 
-<section class="features">
-<div class="feature">
-<strong>▣ Transmissão em tempo real</strong>
-<span>Compartilhe a tela do computador e permita que os participantes acompanhem ao vivo.</span>
-</div>
-<div class="feature">
-<strong>◉ Chat de voz</strong>
-<span>Converse com as pessoas da mesma sala usando o microfone do seu dispositivo.</span>
-</div>
-<div class="feature">
-<strong>⌁ Salas privadas</strong>
-<span>Convide outras pessoas usando o código da sala e acompanhe a lista de participantes.</span>
-</div>
-</section>
+    <div class="info-grid">
+      <div class="info"><strong>TRANSMISSÃO LIVRE</strong><p>Todos podem compartilhar a própria tela.</p></div>
+      <div class="info"><strong>ÁUDIO EM GRUPO</strong><p>Converse com os participantes usando o microfone.</p></div>
+      <div class="info"><strong>SALAS PRIVADAS</strong><p>Compartilhe o código para outras pessoas entrarem.</p></div>
+    </div>
+  </section>
 
-<section class="cards" id="setup">
-<article class="card">
-<h2>Criar uma sala</h2>
-<p class="desc">Escolha um nome para sua sala. Você entrará como ADMIN e poderá iniciar a transmissão quando quiser.</p>
-<label>NOME DA SALA</label>
-<input id="roomNameInput" maxlength="35" placeholder="Ex.: Reunião Caxias">
-<button class="primary" id="create">CRIAR SALA</button>
-<div class="note">Dica: para compartilhar áudio do computador, selecione a opção de compartilhar áudio do sistema quando o navegador oferecer essa opção.</div>
-</article>
+  <section id="inside" class="hidden">
+    <div class="panel roombar">
+      <div>
+        <h2 id="roomTitle">Sala</h2>
+        <div class="roomcode">CÓDIGO: <strong id="roomCode"></strong></div>
+      </div>
+      <div>
+        <button class="secondary" onclick="copyCode()">COPIAR CÓDIGO</button>
+        <button class="secondary" onclick="leaveRoom()">SAIR</button>
+      </div>
+    </div>
 
-<article class="card">
-<h2>Entrar em uma sala</h2>
-<p class="desc">Informe seu nome e o código recebido para assistir à transmissão e participar do chat de voz.</p>
-<label>SEU NOME</label>
-<input id="viewerName" maxlength="20" placeholder="Digite seu nome" autocomplete="name">
-<label>CÓDIGO DA SALA</label>
-<input id="roomInput" maxlength="8" placeholder="EX.: CAX123" style="text-transform:uppercase">
-<button class="primary" id="join">ENTRAR NA SALA</button>
-</article>
-</section>
+    <div class="layout">
+      <div>
+        <div class="panel">
+          <h2>Transmissões da sala</h2>
+          <p class="muted">As telas compartilhadas pelos participantes aparecem aqui.</p>
+          <div class="actions">
+            <button id="shareButton" onclick="toggleScreen()">INICIAR TRANSMISSÃO</button>
+            <button id="micButton" class="secondary" onclick="toggleMic()">ATIVAR MICROFONE</button>
+          </div>
+          <div class="volume">
+            <span>VOLUME DAS TELAS</span>
+            <input id="volume" type="range" min="0" max="100" value="100" oninput="changeVolume(this.value)">
+            <span id="volumeValue">100%</span>
+          </div>
+          <div class="status" id="roomStatus">Conectado.</div>
+        </div>
 
-<section class="card room hidden" id="roomPanel">
-<div class="roomtop">
-<div>
-<div class="small">SALA ATUAL</div>
-<div class="roomname" id="roomNameDisplay">Sala CAXIAS</div>
-<div class="small">CÓDIGO DE ACESSO</div>
-<div class="code" id="roomCode">------</div>
-</div>
-<div class="actions">
-<button class="secondary" id="copy">COPIAR CÓDIGO</button>
-<button class="secondary" id="leave">SAIR DA SALA</button>
-</div>
-</div>
+        <div id="screenGrid"></div>
+      </div>
 
-<div class="status">
-<span class="dot" id="dot"></span>
-<span id="statusText">Conectando...</span>
-</div>
-
-<div class="stage">
-<div class="stage-label">CAXIAS STREAM • AO VIVO</div>
-<div class="placeholder" id="placeholder">
-<strong>A transmissão aparecerá aqui</strong>
-Aguardando o ADMIN compartilhar a tela
-</div>
-<video id="video" autoplay playsinline controls></video>
-</div>
-
-<div class="controls">
-<div class="volume-wrap">
-<label for="volume">VOLUME DA TRANSMISSÃO</label>
-<input id="volume" type="range" min="0" max="100" value="80">
-<span id="volumeValue">80%</span>
-</div>
-<button class="secondary" id="muteVideo">🔊 SOM ATIVO</button>
-</div>
-
-<div class="call-actions">
-<button class="primary hidden" id="startShare">▶ INICIAR TRANSMISSÃO</button>
-<button class="secondary hidden" id="stopShare">■ ENCERRAR TRANSMISSÃO</button>
-<button class="primary" id="micButton">🎙 ATIVAR MICROFONE</button>
-</div>
-
-<div class="note" id="voiceNotice">
-O navegador solicitará permissão para usar seu microfone na primeira vez. Use fones de ouvido para evitar eco.
-</div>
-
-<div class="participants">
-<div class="participants-head">
-<div class="participants-title">PARTICIPANTES DA SALA</div>
-<div class="count" id="participantCount">0</div>
-</div>
-<div class="participant-list" id="participantList">
-<div class="empty">Carregando participantes...</div>
-</div>
-</div>
-
-<div class="info-grid">
-<div class="info-box">
-<strong>Como transmitir?</strong>
-<p>O ADMIN deve clicar em “Iniciar transmissão” e escolher a tela, janela ou guia que deseja compartilhar.</p>
-</div>
-<div class="info-box">
-<strong>Como funciona a voz?</strong>
-<p>Ative o microfone para conversar com todos na sala. Você pode desligá-lo a qualquer momento.</p>
-</div>
-</div>
-</section>
-
-<footer class="foot">CAXIAS STREAM • CAXIAS RJ • TRANSMISSÃO E VOZ PELO NAVEGADOR</footer>
+      <aside class="panel">
+        <h2>Participantes</h2>
+        <p class="muted"><span id="participantCount">0</span> pessoa(s) na sala</p>
+        <ul id="participants"></ul>
+      </aside>
+    </div>
+  </section>
 </main>
 
-<script src="/socket.io/socket.io.js"></script>
 <script>
-const $=id=>document.getElementById(id);
+const socket = io();
 
-let socket=null,role=null,room=null,stream=null,peer=null,hostId=null,roomName='Sala sem nome';
-const peers=new Map();
-const waiting=new Set();
-const voicePeers=new Map();
-const remoteAudio=new Map();
+let myRoom = "";
+let myRole = "viewer";
+let myName = "";
+let myScreen = null;
+let myMic = null;
+let participants = [];
 
-let micStream=null;
-let micTrack=null;
-let micOn=false;
+const screenOut = new Map();
+const screenIn = new Map();
+const voiceOut = new Map();
+const voiceIn = new Map();
+const remoteAudio = new Map();
 
-const rtc={
- iceServers:[
-  {urls:'stun:stun.l.google.com:19302'}
- ]
-};
+const $ = id => document.getElementById(id);
 
-function status(t,live=false){
- $('statusText').textContent=t;
- $('dot').classList.toggle('live',live);
+function status(message) {
+  $("roomStatus").textContent = message;
 }
 
-function panel(c){
- $('setup').classList.add('hidden');
- $('roomPanel').classList.remove('hidden');
- $('roomCode').textContent=c;
- $('roomNameDisplay').textContent=roomName;
+function makeCode() {
+  return Math.random().toString(36).substring(2, 8).toUpperCase();
 }
 
-function makeCode(){
- const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
- return Array.from(
-  {length:6},
-  ()=>chars[Math.random()*chars.length|0]
- ).join('');
-}
+function createRoom() {
+  const name = $("yourName").value.trim();
+  const title = $("roomName").value.trim();
 
-function send(to,payload){
- if(socket&&to){
-  socket.emit('signal',{to,payload});
- }
-}
-
-function sendVoice(to,payload){
- if(socket&&to){
-  socket.emit('voice-signal',{to,payload});
- }
-}
-
-function renderParticipants(list){
- const container=$('participantList');
- container.replaceChildren();
- $('participantCount').textContent=list.length;
-
- if(!list.length){
-  const e=document.createElement('div');
-  e.className='empty';
-  e.textContent='Ninguém na sala ainda.';
-  container.appendChild(e);
-  return;
- }
-
- list.forEach(p=>{
-  const item=document.createElement('div');
-  item.className='participant';
-
-  const avatar=document.createElement('div');
-  avatar.className='avatar';
-  avatar.textContent=(p.name||'?').charAt(0).toUpperCase();
-
-  const info=document.createElement('div');
-  info.className='participant-info';
-
-  const name=document.createElement('div');
-  name.className='participant-name';
-  name.textContent=p.name;
-
-  const desc=document.createElement('div');
-  desc.className='participant-role';
-  desc.textContent=p.role==='host'?'Transmissor':'Espectador';
-
-  info.append(name,desc);
-  item.append(avatar,info);
-
-  const state=document.createElement('span');
-  state.className='mic-state';
-  state.textContent=p.micOn?'🎙 MICROFONE LIGADO':'MICROFONE DESLIGADO';
-  item.append(state);
-
-  if(p.role==='host'){
-   const badge=document.createElement('span');
-   badge.className='admin';
-   badge.textContent='ADMIN';
-   item.append(badge);
+  if (!name || !title) {
+    $("homeStatus").textContent = "Digite seu nome e o nome da sala.";
+    return;
   }
 
-  container.append(item);
- });
+  connectToRoom(makeCode(), "host", name, title);
 }
 
-async function hostPeer(id){
- if(!stream||peers.has(id))return;
+function joinRoom() {
+  const name = $("yourName").value.trim();
+  const code = $("roomCodeInput").value.trim().toUpperCase();
 
- const pc=new RTCPeerConnection(rtc);
- peers.set(id,pc);
-
- stream.getTracks().forEach(t=>pc.addTrack(t,stream));
-
- pc.onicecandidate=e=>{
-  if(e.candidate)send(id,{candidate:e.candidate});
- };
-
- pc.onconnectionstatechange=()=>{
-  if(pc.connectionState==='connected'){
-   status('Transmissão ativa • participante conectado',true);
+  if (!name || !code) {
+    $("homeStatus").textContent = "Digite seu nome e o código da sala.";
+    return;
   }
- };
 
- const offer=await pc.createOffer();
- await pc.setLocalDescription(offer);
- send(id,{offer:pc.localDescription});
+  connectToRoom(code, "viewer", name, "");
 }
 
-function viewerPeer(){
- peer=new RTCPeerConnection(rtc);
+function connectToRoom(code, role, name, title) {
+  if (myRoom) return;
 
- peer.onicecandidate=e=>{
-  if(e.candidate)send(hostId,{candidate:e.candidate});
- };
+  myRoom = code;
+  myRole = role;
+  myName = name;
 
- peer.ontrack=e=>{
-  $('video').srcObject=e.streams[0];
-  $('video').style.display='block';
-  $('placeholder').classList.add('hidden');
-  $('video').play().catch(()=>{});
-  status('Você está assistindo à transmissão.',true);
- };
-}
-
-async function requestCapture(){
- if(!window.isSecureContext||
-    !navigator.mediaDevices?.getDisplayMedia){
-  status('A captura de tela precisa de navegador compatível e HTTPS.');
-  return false;
- }
-
- try{
-  stream=await navigator.mediaDevices.getDisplayMedia({
-   video:{frameRate:{ideal:30,max:30}},
-   audio:true
+  socket.emit("join-room", {
+    room: code,
+    role,
+    name,
+    roomName: title
   });
 
-  $('video').srcObject=stream;
-  $('video').style.display='block';
-  $('placeholder').classList.add('hidden');
-
-  stream.getVideoTracks()[0].addEventListener('ended',()=>{
-   stopShare();
-  });
-
-  for(const id of waiting){
-   await hostPeer(id);
-  }
-
-  waiting.clear();
-
-  $('startShare').classList.add('hidden');
-  $('stopShare').classList.remove('hidden');
-
-  status('Sua tela está sendo transmitida.',true);
-  return true;
-
- }catch(e){
-  status(
-   e.name==='NotAllowedError'
-   ?'Compartilhamento cancelado ou não autorizado.'
-   :'Não foi possível iniciar a captura.'
-  );
-  return false;
- }
+  $("homeStatus").textContent = "Entrando na sala...";
 }
 
-function stopShare(){
- if(stream){
-  stream.getTracks().forEach(t=>t.stop());
- }
+socket.on("joined", data => {
+  myRoom = data.room;
+  $("home").classList.add("hidden");
+  $("inside").classList.remove("hidden");
+  $("roomTitle").textContent = data.roomName || "Sala";
+  $("roomCode").textContent = data.room;
+  updateParticipants(data.participants || []);
+  status("Você entrou na sala.");
 
- stream=null;
+  syncScreenPeers();
+  syncVoicePeers();
+});
 
- peers.forEach(p=>p.close());
- peers.clear();
+socket.on("app-error", message => {
+  $("homeStatus").textContent = message;
+  status(message);
+  myRoom = "";
+});
 
- $('video').srcObject=null;
- $('video').style.display='none';
- $('placeholder').classList.remove('hidden');
- $('stopShare').classList.add('hidden');
+socket.on("participants-updated", list => {
+  updateParticipants(list);
+  syncScreenPeers();
+  syncVoicePeers();
+});
 
- if(role==='host'){
-  $('startShare').classList.remove('hidden');
- }
+function updateParticipants(list) {
+  participants = list || [];
+  $("participantCount").textContent = participants.length;
+
+  $("participants").innerHTML = participants.map(p => `
+    <li>
+      <span>${escapeHTML(p.name)} ${p.id === socket.id ? "(Você)" : ""}</span>
+      <span>
+        <span class="prole">${p.role === "ADMIN" ? "ADMIN" : "MEMBRO"}</span>
+        ${p.sharing ? " 🖥️" : ""}
+        ${p.micOn ? " 🎙️" : ""}
+      </span>
+    </li>
+  `).join("");
 }
 
-// CHAT DE VOZ
-
-async function ensureVoicePeer(remoteId){
- if(!socket||!remoteId||remoteId===socket.id||
-    voicePeers.has(remoteId))return;
-
- const pc=new RTCPeerConnection(rtc);
-
- const entry={
-  pc,
-  makingOffer:false,
-  ignoreOffer:false,
-  settingRemoteAnswer:false,
-  polite:socket.id>remoteId
- };
-
- voicePeers.set(remoteId,entry);
-
- if(micTrack){
-  pc.addTrack(micTrack,micStream);
- }
-
- pc.onicecandidate=e=>{
-  if(e.candidate){
-   sendVoice(remoteId,{candidate:e.candidate});
-  }
- };
-
- pc.ontrack=e=>{
-  let audio=remoteAudio.get(remoteId);
-
-  if(!audio){
-   audio=new Audio();
-   audio.autoplay=true;
-   audio.playsInline=true;
-   remoteAudio.set(remoteId,audio);
-  }
-
-  audio.srcObject=e.streams[0];
-
-  audio.play().catch(()=>{
-   $('voiceNotice').textContent=
-    'Clique na página para permitir a reprodução do áudio.';
-  });
- };
-
- pc.onnegotiationneeded=async()=>{
-  try{
-   entry.makingOffer=true;
-   await pc.setLocalDescription();
-   sendVoice(remoteId,{
-    description:pc.localDescription
-   });
-  }catch(err){
-   console.error('Negociação de voz:',err);
-  }finally{
-   entry.makingOffer=false;
-  }
- };
-
- pc.onconnectionstatechange=()=>{
-  if(['failed','closed'].includes(pc.connectionState)){
-   pc.close();
-   voicePeers.delete(remoteId);
-   remoteAudio.get(remoteId)?.remove();
-   remoteAudio.delete(remoteId);
-  }
- };
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
 }
 
-async function syncVoicePeers(list){
- if(!socket)return;
-
- const ids=list
-  .map(p=>p.id)
-  .filter(id=>id!==socket.id);
-
- for(const id of ids){
-  await ensureVoicePeer(id);
- }
-
- for(const [id,entry] of voicePeers){
-  if(!ids.includes(id)){
-   entry.pc.close();
-   voicePeers.delete(id);
-   remoteAudio.get(id)?.remove();
-   remoteAudio.delete(id);
-  }
- }
+function otherParticipants() {
+  return participants.filter(p => p.id !== socket.id);
 }
 
-async function setMicrophone(on){
- if(on){
-  if(!navigator.mediaDevices?.getUserMedia){
-   alert('Seu navegador não permite acesso ao microfone.');
-   return;
+/* ---------------- TRANSMISSÃO DE TELA ---------------- */
+
+async function toggleScreen() {
+  if (myScreen) {
+    stopScreen();
+    return;
   }
 
-  try{
-   if(!micStream){
-    micStream=await navigator.mediaDevices.getUserMedia({
-     audio:{
-      echoCancellation:true,
-      noiseSuppression:true,
-      autoGainControl:true
-     }
+  try {
+    myScreen = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: true
     });
 
-    micTrack=micStream.getAudioTracks()[0];
-   }
+    createScreenTile(socket.id, myName, myScreen, true);
 
-   micTrack.enabled=true;
-   micOn=true;
+    myScreen.getVideoTracks()[0].addEventListener("ended", stopScreen);
 
-   for(const [id,entry] of voicePeers){
-    const sender=entry.pc.getSenders().find(
-     s=>s.track&&s.track.kind==='audio'
-    );
+    $("shareButton").textContent = "ENCERRAR TRANSMISSÃO";
+    status("Sua tela está sendo transmitida.");
 
-    if(sender){
-     await sender.replaceTrack(micTrack);
-    }else{
-     entry.pc.addTrack(micTrack,micStream);
-    }
-   }
-
-   $('micButton').textContent='🎙 DESATIVAR MICROFONE';
-   $('micButton').classList.add('secondary');
-   $('micButton').classList.remove('primary');
-
-  }catch(e){
-   alert('Não foi possível acessar o microfone. Verifique a permissão do navegador.');
-   return;
+    socket.emit("screen-state", true);
+    syncScreenPeers();
+  } catch (error) {
+    status("Transmissão cancelada ou sem permissão.");
   }
-
- }else{
-  micOn=false;
-
-  if(micTrack){
-   micTrack.enabled=false;
-  }
-
-  $('micButton').textContent='🎙 ATIVAR MICROFONE';
-  $('micButton').classList.add('primary');
-  $('micButton').classList.remove('secondary');
- }
-
- socket?.emit('voice-state',{micOn});
 }
 
-async function handleVoiceSignal({from,payload}){
- await ensureVoicePeer(from);
+function stopScreen() {
+  if (!myScreen) return;
 
- const entry=voicePeers.get(from);
- if(!entry)return;
+  myScreen.getTracks().forEach(track => track.stop());
+  myScreen = null;
 
- const pc=entry.pc;
+  closeAll(screenOut);
+  removeScreenTile(socket.id);
 
- try{
-  if(payload.description){
-   const desc=payload.description;
-
-   const readyForOffer=
-    !entry.makingOffer&&
-    (pc.signalingState==='stable'||entry.settingRemoteAnswer);
-
-   const offerCollision=
-    desc.type==='offer'&&!readyForOffer;
-
-   entry.ignoreOffer=!entry.polite&&offerCollision;
-
-   if(entry.ignoreOffer)return;
-
-   entry.settingRemoteAnswer=desc.type==='answer';
-
-   await pc.setRemoteDescription(desc);
-   entry.settingRemoteAnswer=false;
-
-   if(desc.type==='offer'){
-    await pc.setLocalDescription();
-    sendVoice(from,{
-     description:pc.localDescription
-    });
-   }
-
-  }else if(payload.candidate){
-   try{
-    await pc.addIceCandidate(payload.candidate);
-   }catch(err){
-    if(!entry.ignoreOffer)throw err;
-   }
-  }
-
- }catch(err){
-  console.error('Sinalização de voz:',err);
- }
+  $("shareButton").textContent = "INICIAR TRANSMISSÃO";
+  socket.emit("screen-state", false);
+  status("Sua transmissão foi encerrada.");
 }
 
-// CONEXÃO COM A SALA
+function syncScreenPeers() {
+  if (!myScreen) return;
 
-function connect(c,r,n){
- room=c;
- role=r;
- socket=io();
-
- socket.on('connect',()=>{
-  socket.emit('join-room',{
-   room,
-   role,
-   name:n,
-   roomName:r==='host'?roomName:undefined
+  otherParticipants().forEach(p => {
+    if (!screenOut.has(p.id)) startScreenPeer(p.id);
   });
- });
-
- socket.on('joined',async d=>{
-  roomName=d.roomName||'Sala sem nome';
-  panel(c);
-  renderParticipants(d.participants||[]);
-  await syncVoicePeers(d.participants||[]);
-
-  if(r==='host'){
-   status('Sala criada. Inicie a transmissão quando estiver pronto.');
-   $('startShare').classList.remove('hidden');
-  }else{
-   status(
-    d.hostOnline
-    ?'Conectado. Aguardando vídeo...'
-    :'Na sala. Aguardando o transmissor...'
-   );
-  }
- });
-
- socket.on('room-info',d=>{
-  roomName=d.roomName||roomName;
-  $('roomNameDisplay').textContent=roomName;
- });
-
- socket.on('participants-updated',list=>{
-  renderParticipants(list);
-  syncVoicePeers(list);
- });
-
- socket.on('app-error',m=>{
-  alert(m);
-  leave();
- });
-
- socket.on('viewer-joined',async({viewerId})=>{
-  if(stream){
-   await hostPeer(viewerId);
-  }else{
-   waiting.add(viewerId);
-  }
- });
-
- socket.on('host-available',()=>{
-  if(r==='viewer'){
-   status('Transmissor conectado. Aguardando vídeo...');
-  }
- });
-
- socket.on('host-left',()=>{
-  if(r==='viewer'){
-   peer?.close();
-   peer=null;
-
-   $('video').srcObject=null;
-   $('video').style.display='none';
-   $('placeholder').classList.remove('hidden');
-
-   status('O transmissor saiu da sala.');
-  }
- });
-
- socket.on('viewer-left',({viewerId})=>{
-  peers.get(viewerId)?.close();
-  peers.delete(viewerId);
- });
-
- socket.on('signal',async({from,payload})=>{
-  try{
-   if(r==='host'){
-    const pc=peers.get(from);
-    if(!pc)return;
-
-    if(payload.answer){
-     await pc.setRemoteDescription(payload.answer);
-    }
-
-    if(payload.candidate){
-     await pc.addIceCandidate(payload.candidate);
-    }
-
-   }else{
-    hostId=from;
-
-    if(payload.offer){
-     if(!peer)viewerPeer();
-
-     await peer.setRemoteDescription(payload.offer);
-
-     const answer=await peer.createAnswer();
-     await peer.setLocalDescription(answer);
-
-     send(from,{answer:peer.localDescription});
-    }
-
-    if(payload.candidate&&peer){
-     await peer.addIceCandidate(payload.candidate);
-    }
-   }
-
-  }catch(e){
-   console.error(e);
-   status('Falha na conexão de vídeo.');
-  }
- });
-
- socket.on('voice-signal',handleVoiceSignal);
 }
 
-// SAIR E CONTROLES
+async function startScreenPeer(peerId) {
+  if (!myScreen || screenOut.has(peerId)) return;
 
-function leave(){
- stopShare();
+  const pc = new RTCPeerConnection({
+    iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+  });
 
- peer?.close();
- peer=null;
+  screenOut.set(peerId, pc);
 
- for(const entry of voicePeers.values()){
-  entry.pc.close();
- }
+  myScreen.getTracks().forEach(track => pc.addTrack(track, myScreen));
 
- voicePeers.clear();
+  pc.onicecandidate = event => {
+    if (event.candidate) {
+      sendSignal("screen-signal", peerId, "out", {
+        candidate: event.candidate
+      });
+    }
+  };
 
- for(const audio of remoteAudio.values()){
-  audio.pause();
-  audio.srcObject=null;
- }
-
- remoteAudio.clear();
-
- if(micStream){
-  micStream.getTracks().forEach(t=>t.stop());
- }
-
- micStream=null;
- micTrack=null;
- micOn=false;
-
- socket?.disconnect();
- socket=null;
- room=null;
- role=null;
- hostId=null;
- waiting.clear();
- roomName='Sala sem nome';
-
- $('setup').classList.remove('hidden');
- $('roomPanel').classList.add('hidden');
- $('startShare').classList.add('hidden');
- $('stopShare').classList.add('hidden');
-
- $('video').srcObject=null;
- $('video').style.display='none';
- $('placeholder').classList.remove('hidden');
-
- $('micButton').textContent='🎙 ATIVAR MICROFONE';
- $('micButton').classList.add('primary');
- $('micButton').classList.remove('secondary');
-
- renderParticipants([]);
+  try {
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    sendSignal("screen-signal", peerId, "out", {
+      description: pc.localDescription
+    });
+  } catch (error) {
+    console.error("Erro ao iniciar transmissão:", error);
+  }
 }
 
-$('create').onclick=()=>{
- if(socket)return;
+socket.on("screen-signal", async ({ from, side, data }) => {
+  try {
+    if (data.description?.type === "offer") {
+      let pc = screenIn.get(from);
 
- roomName=$('roomNameInput').value.trim()||'Sala CAXIAS';
- connect(makeCode(),'host','ADMIN');
-};
+      if (pc) pc.close();
 
-$('join').onclick=()=>{
- const c=$('roomInput').value.trim().toUpperCase();
- const n=$('viewerName').value.trim();
+      pc = new RTCPeerConnection({
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+      });
 
- if(!n){
-  return alert('Digite seu nome antes de entrar.');
- }
+      screenIn.set(from, pc);
 
- if(!/^[A-Z0-9]{5,8}$/.test(c)){
-  return alert('Digite um código de 5 a 8 caracteres.');
- }
+      pc.ontrack = event => {
+        const owner = participants.find(p => p.id === from);
+        createScreenTile(from, owner?.name || "Participante", event.streams[0]);
+      };
 
- if(!socket){
-  connect(c,'viewer',n);
- }
-};
+      pc.onicecandidate = event => {
+        if (event.candidate) {
+          sendSignal("screen-signal", from, "in", {
+            candidate: event.candidate
+          });
+        }
+      };
 
-$('startShare').onclick=async()=>{
- if(role==='host'&&!stream){
-  await requestCapture();
- }
-};
+      await pc.setRemoteDescription(data.description);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
 
-$('stopShare').onclick=()=>{
- stopShare();
- status('Transmissão encerrada. Você continua na sala.');
-};
+      sendSignal("screen-signal", from, "in", {
+        description: pc.localDescription
+      });
+      return;
+    }
 
-$('micButton').onclick=()=>{
- setMicrophone(!micOn);
-};
+    if (data.description?.type === "answer") {
+      const pc = screenOut.get(from);
+      if (pc) await pc.setRemoteDescription(data.description);
+      return;
+    }
 
-$('volume').oninput=()=>{
- $('video').volume=Number($('volume').value)/100;
- $('volumeValue').textContent=$('volume').value+'%';
-};
+    if (data.candidate) {
+      const pc = side === "out" ? screenIn.get(from) : screenOut.get(from);
+      if (pc && pc.remoteDescription) {
+        await pc.addIceCandidate(data.candidate);
+      }
+    }
+  } catch (error) {
+    console.error("Erro na conexão de tela:", error);
+  }
+});
 
-$('muteVideo').onclick=()=>{
- $('video').muted=!$('video').muted;
+socket.on("screen-ended", ({ id }) => {
+  if (id === socket.id) return;
 
- $('muteVideo').textContent=
-  $('video').muted
-  ?'🔇 SOM SILENCIADO'
-  :'🔊 SOM ATIVO';
-};
+  screenIn.get(id)?.close();
+  screenIn.delete(id);
+  removeScreenTile(id);
+});
 
-$('copy').onclick=async()=>{
- try{
-  await navigator.clipboard.writeText(room);
-  $('copy').textContent='COPIADO!';
+function createScreenTile(id, name, stream, local = false) {
+  let card = document.getElementById("screen-" + id);
 
-  setTimeout(()=>{
-   $('copy').textContent='COPIAR CÓDIGO';
-  },1300);
+  if (!card) {
+    card = document.createElement("div");
+    card.className = "screen-card";
+    card.id = "screen-" + id;
 
- }catch{
-  prompt('Copie o código:',room);
- }
-};
+    const video = document.createElement("video");
+    video.autoplay = true;
+    video.playsInline = true;
+    video.muted = local;
 
-$('leave').onclick=leave;
-$('video').volume=.8;
+    const label = document.createElement("div");
+    label.className = "screen-label";
+    label.innerHTML = `<span class="screen-name"></span><span class="live">● AO VIVO</span>`;
+
+    card.append(video, label);
+    $("screenGrid").appendChild(card);
+  }
+
+  card.querySelector(".screen-name").textContent =
+    name + (local ? " (Sua tela)" : "");
+
+  const video = card.querySelector("video");
+  if (video.srcObject !== stream) {
+    video.srcObject = stream;
+  }
+
+  video.volume = Number($("volume").value) / 100;
+}
+
+function removeScreenTile(id) {
+  document.getElementById("screen-" + id)?.remove();
+}
+
+/* ---------------- MICROFONE E VOZ ---------------- */
+
+async function toggleMic() {
+  if (myMic) {
+    myMic.getTracks().forEach(track => track.stop());
+    myMic = null;
+    closeAll(voiceOut);
+    $("micButton").textContent = "ATIVAR MICROFONE";
+    socket.emit("voice-state", false);
+    status("Microfone desligado.");
+    return;
+  }
+
+  try {
+    myMic = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      },
+      video: false
+    });
+
+    $("micButton").textContent = "DESLIGAR MICROFONE";
+    socket.emit("voice-state", true);
+    syncVoicePeers();
+    status("Microfone ligado.");
+  } catch (error) {
+    status("Não foi possível acessar o microfone.");
+  }
+}
+
+function syncVoicePeers() {
+  if (!myMic) return;
+
+  otherParticipants().forEach(p => {
+    if (!voiceOut.has(p.id)) startVoicePeer(p.id);
+  });
+}
+
+async function startVoicePeer(peerId) {
+  if (!myMic || voiceOut.has(peerId)) return;
+
+  const pc = new RTCPeerConnection({
+    iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+  });
+
+  voiceOut.set(peerId, pc);
+  myMic.getTracks().forEach(track => pc.addTrack(track, myMic));
+
+  pc.onicecandidate = event => {
+    if (event.candidate) {
+      sendSignal("voice-signal", peerId, "out", {
+        candidate: event.candidate
+      });
+    }
+  };
+
+  try {
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    sendSignal("voice-signal", peerId, "out", {
+      description: pc.localDescription
+    });
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+socket.on("voice-signal", async ({ from, side, data }) => {
+  try {
+    if (data.description?.type === "offer") {
+      let pc = voiceIn.get(from);
+      if (pc) pc.close();
+
+      pc = new RTCPeerConnection({
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+      });
+
+      voiceIn.set(from, pc);
+
+      pc.ontrack = event => {
+        let audio = remoteAudio.get(from);
+
+        if (!audio) {
+          audio = new Audio();
+          audio.autoplay = true;
+          remoteAudio.set(from, audio);
+        }
+
+        audio.srcObject = event.streams[0];
+        audio.play().catch(() => {});
+      };
+
+      pc.onicecandidate = event => {
+        if (event.candidate) {
+          sendSignal("voice-signal", from, "in", {
+            candidate: event.candidate
+          });
+        }
+      };
+
+      await pc.setRemoteDescription(data.description);
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+
+      sendSignal("voice-signal", from, "in", {
+        description: pc.localDescription
+      });
+      return;
+    }
+
+    if (data.description?.type === "answer") {
+      const pc = voiceOut.get(from);
+      if (pc) await pc.setRemoteDescription(data.description);
+      return;
+    }
+
+    if (data.candidate) {
+      const pc = side === "out" ? voiceIn.get(from) : voiceOut.get(from);
+      if (pc && pc.remoteDescription) {
+        await pc.addIceCandidate(data.candidate);
+      }
+    }
+  } catch (error) {
+    console.error("Erro no áudio:", error);
+  }
+});
+
+/* ---------------- UTILIDADES ---------------- */
+
+function sendSignal(event, to, side, data) {
+  socket.emit(event, { to, side, data });
+}
+
+function closeAll(map) {
+  map.forEach(pc => pc.close());
+  map.clear();
+}
+
+function changeVolume(value) {
+  $("volumeValue").textContent = value + "%";
+  document.querySelectorAll("#screenGrid video").forEach(video => {
+    if (!video.muted) video.volume = Number(value) / 100;
+  });
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(myRoom)
+    .then(() => status("Código copiado!"))
+    .catch(() => status("Não foi possível copiar o código."));
+}
+
+function leaveRoom() {
+  stopScreen();
+
+  if (myMic) {
+    myMic.getTracks().forEach(track => track.stop());
+    myMic = null;
+  }
+
+  closeAll(screenOut);
+  closeAll(screenIn);
+  closeAll(voiceOut);
+  closeAll(voiceIn);
+
+  remoteAudio.forEach(audio => {
+    audio.pause();
+    audio.srcObject = null;
+  });
+  remoteAudio.clear();
+
+  socket.emit("leave-room");
+
+  document.querySelectorAll(".screen-card").forEach(card => card.remove());
+
+  myRoom = "";
+  participants = [];
+
+  $("inside").classList.add("hidden");
+  $("home").classList.remove("hidden");
+  $("micButton").textContent = "ATIVAR MICROFONE";
+  $("shareButton").textContent = "INICIAR TRANSMISSÃO";
+  $("homeStatus").textContent = "";
+}
+
+socket.on("participant-left", id => {
+  screenOut.get(id)?.close();
+  screenIn.get(id)?.close();
+  voiceOut.get(id)?.close();
+  voiceIn.get(id)?.close();
+
+  screenOut.delete(id);
+  screenIn.delete(id);
+  voiceOut.delete(id);
+  voiceIn.delete(id);
+
+  const audio = remoteAudio.get(id);
+  if (audio) {
+    audio.pause();
+    audio.srcObject = null;
+    remoteAudio.delete(id);
+  }
+
+  removeScreenTile(id);
+});
 </script>
 </body>
 </html>
