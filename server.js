@@ -28,7 +28,6 @@ function state(code) {
 function broadcastParticipants(room) {
   const r = rooms.get(room);
   if (!r) return;
-
   io.to(room).emit(
     'participants-updated',
     Array.from(r.participants.values())
@@ -38,7 +37,6 @@ function broadcastParticipants(room) {
 function broadcastRoomInfo(room) {
   const r = rooms.get(room);
   if (!r) return;
-
   io.to(room).emit('room-info', {
     room,
     roomName: r.roomName
@@ -75,55 +73,40 @@ io.on('connection', socket => {
     socket.data.role = role;
     socket.join(room);
 
-    const participant = {
+    r.participants.set(socket.id, {
       id: socket.id,
       name: role === 'host' ? 'ADMIN' : name,
-      role
-    };
+      role,
+      micOn: false
+    });
 
-    r.participants.set(socket.id, participant);
+    socket.emit('joined', {
+      role,
+      room,
+      roomName: r.roomName,
+      hostOnline: !!r.host,
+      participants: Array.from(r.participants.values())
+    });
 
     if (role === 'host') {
-      socket.emit('joined', {
-        role,
-        room,
-        roomName: r.roomName,
-        viewers: r.viewers.size,
-        participants: Array.from(r.participants.values())
-      });
-
       for (const id of r.viewers) {
         socket.emit('viewer-joined', { viewerId: id });
       }
-
       socket.to(room).emit('host-available');
-      broadcastRoomInfo(room);
     } else {
       r.viewers.add(socket.id);
-
-      socket.emit('joined', {
-        role,
-        room,
-        roomName: r.roomName,
-        hostOnline: !!r.host,
-        participants: Array.from(r.participants.values())
-      });
-
       if (r.host) {
-        io.to(r.host).emit('viewer-joined', {
-          viewerId: socket.id
-        });
+        io.to(r.host).emit('viewer-joined', { viewerId: socket.id });
       }
-
-      broadcastRoomInfo(room);
     }
 
+    broadcastRoomInfo(room);
     broadcastParticipants(room);
   });
 
+  // Sinalização da transmissão de vídeo
   socket.on('signal', ({ to, payload }) => {
     const target = io.sockets.sockets.get(to);
-
     if (target && target.data.room === socket.data.room) {
       target.emit('signal', {
         from: socket.id,
@@ -132,8 +115,37 @@ io.on('connection', socket => {
     }
   });
 
+  // Sinalização do chat de voz
+  socket.on('voice-signal', ({ to, payload }) => {
+    const target = io.sockets.sockets.get(to);
+
+    if (target &&
+        target.data.room &&
+        target.data.room === socket.data.room) {
+      target.emit('voice-signal', {
+        from: socket.id,
+        payload
+      });
+    }
+  });
+
+  // Estado do microfone
+  socket.on('voice-state', ({ micOn }) => {
+    const room = socket.data.room;
+    if (!room || !rooms.has(room)) return;
+
+    const r = rooms.get(room);
+    const participant = r.participants.get(socket.id);
+
+    if (!participant) return;
+
+    participant.micOn = !!micOn;
+    broadcastParticipants(room);
+  });
+
   socket.on('disconnect', () => {
     const room = socket.data.room;
+
     if (!room || !rooms.has(room)) return;
 
     const r = rooms.get(room);
